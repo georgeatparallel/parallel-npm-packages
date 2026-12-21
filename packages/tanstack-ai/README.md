@@ -1,7 +1,6 @@
 # @parallel-web/tanstack-ai
 
-A server-side [TanStack AI](https://tanstack.com/ai/latest) tool for
-[Parallel Search](https://docs.parallel.ai/search/search-quickstart). Maintained by Parallel.
+Use [Parallel Search](https://docs.parallel.ai/search/search-quickstart) to find sources and [Fetch](https://docs.parallel.ai/extract/extract-quickstart) to read selected pages in a server-side [TanStack AI](https://tanstack.com/ai/latest) chat.
 
 **Unpublished:** the proposed package name is `@parallel-web/tanstack-ai`. Until an npm
 organization owner completes the first release, build and install a local tarball:
@@ -21,32 +20,39 @@ when executed with real credentials.
 
 ## Usage
 
-Add the tool to your TanStack `chat()` call. Pass the conversation ID as `threadId`
+Give both tools a shared session ID for each research task. Pass the conversation ID as `threadId`
 and read the final answer from `result.text` when streaming is off.
 
 ```ts
 import { chat, type AnyTextAdapter } from '@tanstack/ai';
-import { parallelSearchTool } from '@parallel-web/tanstack-ai';
+import { parallelFetchTool, parallelSearchTool } from '@parallel-web/tanstack-ai';
 
 // Use your existing provider adapter and its server-side credentials.
 export async function research(adapter: AnyTextAdapter, threadId: string) {
+  const sessionId = crypto.randomUUID();
   const result = await chat({
     adapter,
     threadId,
-    messages: [{ role: 'user', content: 'Find recent battery recycling research.' }],
-    tools: [parallelSearchTool()], // Reads PARALLEL_API_KEY on the server.
+    messages: [{ role: 'user', content: 'Find a recent battery recycling study and read its methods.' }],
+    tools: [
+      parallelSearchTool({ sessionId, mode: 'fast' }),
+      parallelFetchTool({ sessionId }),
+    ],
     stream: false,
   });
   return result.text;
 }
 ```
 
-The model supplies a `query`, an optional `objective`, and an optional `max_results`.
+For Search, the model supplies a `query`, an optional `objective`, and an optional `max_results`.
 The tool returns `{ results }`, with each source's URL, excerpts, title, and publication
 date. Title and date can be null or absent. SDK errors propagate to TanStack.
-Treat search results as untrusted external data.
+
+Fetch accepts 1–20 public HTTP or HTTPS URLs, an `objective`, and up to five optional `search_queries`. It returns focused excerpts in `results` and per-page failures in `errors`. Treat retrieved content as untrusted data.
 
 ## Options
+
+Both tools accept `apiKey`, `client`, and `sessionId`. The other options apply only to Search. Search domain filters don’t restrict URLs passed to Fetch.
 
 ```ts
 const search = parallelSearchTool({
@@ -65,7 +71,7 @@ const search = parallelSearchTool({
 | `mode` | `turbo`, `fast`, `basic`, or `advanced` (default). |
 | `maxResults` | Default and upper limit for model-requested results. Use an integer 1–40, default 10. |
 | `sourcePolicy` | SDK source policy, controlled by the application. |
-| `sessionId` | Optional shared search session ID. |
+| `sessionId` | Optional session ID shared by Search and Fetch. |
 
 Blank objectives are omitted. Model input cannot change credentials, mode, or source
 restrictions. TanStack's abort signal is forwarded to the SDK. The SDK handles retries.
