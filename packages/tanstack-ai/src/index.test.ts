@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Parallel from 'parallel-web';
-import { parallelSearchTool } from './index.js';
+import { parallelFetchTool, parallelSearchTool } from './index.js';
 import { fetchCall, mockFetch, searchResponse } from './test-utils.js';
 
 const sources = [
@@ -191,5 +191,34 @@ describe('parallelSearchTool', () => {
       parallelSearchTool({ client }).execute!({ query: 'research' })
     ).rejects.toMatchObject({ status: 403 });
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('parallelFetchTool', () => {
+  it('rejects invalid requests before calling the SDK', async () => {
+    const { fetch, client } = fixture();
+    const tool = parallelFetchTool({ client });
+    for (const urls of [
+      [],
+      ['file:///etc/example'],
+      Array(21).fill('https://example.com'),
+    ]) {
+      await expect(
+        tool.execute!({ urls, objective: 'Find the date' })
+      ).rejects.toThrow();
+    }
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  it('honors cancellation before sending URLs', async () => {
+    const { fetch, client } = fixture();
+    const controller = new AbortController();
+    controller.abort();
+    await expect(
+      parallelFetchTool({ client }).execute!(
+        { urls: ['https://example.com'], objective: 'Find the date' },
+        { abortSignal: controller.signal, emitCustomEvent: vi.fn() }
+      )
+    ).rejects.toMatchObject({ name: 'AbortError' });
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

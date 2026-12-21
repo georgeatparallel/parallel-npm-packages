@@ -1,7 +1,7 @@
 {
   "name": "@parallel-web/tanstack-ai",
   "version": "0.1.0-rc.0",
-  "description": "Parallel Search tool for TanStack AI",
+  "description": "Parallel Search and Fetch tools for TanStack AI",
   "author": "Parallel Web",
   "license": "MIT",
   "type": "module",
@@ -34,6 +34,7 @@
     "ai",
     "parallel",
     "search",
+    "web-fetch",
     "tools"
   ],
   "repository": {
